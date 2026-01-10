@@ -19,6 +19,6 @@ $(LIBS)/%.o: $(LIBS)/%.c $(INC)/%.h
 test_%: tests/test_%.o $(LIBS)/%.o
 	$(CC) $(CFLAGS) -o $@ $^
 
+.PHONY: clean
 clean:
-	del tests\*.o *.exe
-	del libs\*.o
+	rm -f $(wildcard tests/*.o) $(wildcard libs/*.o)

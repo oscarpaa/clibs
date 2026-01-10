@@ -2,3 +2,4 @@
 *.exe
 /.vscode
 test.ps1
+.ninja_log

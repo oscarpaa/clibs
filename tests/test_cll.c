@@ -33,9 +33,9 @@ void test1(cll_t **list1)
     c = cll_get_at(*list1, 3);
     printf("Index: %d\n", *c);
 
-    printf("Items: %d\n", cll_size(*list1));
+    printf("Items: %ld\n", cll_size(*list1));
 
-    printf("Index: %d\n", cll_get_index(*list1, &(int){12}, compare_int));
+    printf("Index: %ld\n", cll_get_index(*list1, &(int){12}, compare_int));
 
     cll_set_at(*list1, 1, &(int){555}, unload, load_int);
     cll_print(*list1, print_int);
@@ -67,7 +67,7 @@ void test2(cll_t **list2)
     cll_insert_block_at(*list2, 2, load_ch, 3, "esto", "es", "dificil");
     cll_print(*list2, print_ch);
 
-    printf("Index: %d\n", cll_get_index(*list2, "KEWW", compare_ch));
+    printf("Index: %ld\n", cll_get_index(*list2, "KEWW", compare_ch));
 }
 
 void test3(cll_t **list3)

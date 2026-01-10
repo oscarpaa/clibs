@@ -33,9 +33,9 @@ void test1(ll_t **list1)
     c = ll_get_at(*list1, 3);
     printf("Index: %d\n", *c);
 
-    printf("Items: %d\n", ll_size(*list1));
+    printf("Items: %ld\n", ll_size(*list1));
 
-    printf("Index: %d\n", ll_get_index(*list1, &(int){12}, compare_int));
+    printf("Index: %ld\n", ll_get_index(*list1, &(int){12}, compare_int));
 
     ll_set_at(*list1, 1, &(int){555}, unload, load_int);
     ll_print(*list1, print_int);
@@ -67,7 +67,7 @@ void test2(ll_t **list2)
     ll_insert_block_at(*list2, 2, load_ch, 3, "esto", "es", "dificil");
     ll_print(*list2, print_ch);
 
-    printf("Index: %d\n", ll_get_index(*list2, "KEWW", compare_ch));
+    printf("Index: %ld\n", ll_get_index(*list2, "KEWW", compare_ch));
 }
 
 void test3(ll_t **list3)
