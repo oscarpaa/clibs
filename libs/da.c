@@ -108,7 +108,7 @@ void da_append_array(da_t *arr, void *(*load_fun)(const void *), size_t count, v
     assert(arr_items != NULL);
     assert(count);
 
-    da_reserve(arr, arr->length + count + 1);
+    da_reserve(arr, arr->length + count);
 
     for (size_t i = 0; i < count; i++)
     {
@@ -125,7 +125,7 @@ void da_append_block(da_t *arr, void *(*load_fun)(const void *), size_t count, .
     va_list ap;
     va_start(ap, count);
 
-    da_reserve(arr, arr->length + count + 1);
+    da_reserve(arr, arr->length + count);
 
     for (size_t i = 0; i < count; i++)
     {
@@ -161,7 +161,7 @@ void da_insert_array_at(da_t *arr, size_t index, void *(*load_fun)(const void *)
     assert(arr_items != NULL);
     assert(count);
 
-    da_reserve(arr, arr->length + count + 1);
+    da_reserve(arr, arr->length + count);
 
     for (size_t i = arr->length + count - 1; i > index + count - 1; i--)
     {
@@ -184,7 +184,7 @@ void da_insert_block_at(da_t *arr, size_t index, void *(*load_fun)(const void *)
     va_list ap;
     va_start(ap, count);
 
-    da_reserve(arr, arr->length + count + 1);
+    da_reserve(arr, arr->length + count);
 
     for (size_t i = arr->length + count - 1; i > index + count - 1; i--)
     {
@@ -231,9 +231,9 @@ void da_resize(da_t *arr, size_t new_size, void (*unload_fun)(void *))
     assert(arr != NULL);
     assert(new_size);
 
-    if (new_size < arr->capacity)
+    if (new_size < arr->length)
     {
-        for (size_t i = new_size; i < arr->capacity; i++)
+        for (size_t i = new_size; i < arr->length; i++)
         {
             unload_fun(arr->items[i]);
         }

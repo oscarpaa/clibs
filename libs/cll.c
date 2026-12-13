@@ -67,6 +67,10 @@ void cll_delete_at(cll_t *list, size_t index, void (*unload_fun)(void *))
     {
         ptr->next = head->next;
         ptr = head;
+        if (list->length == 1)
+        {
+            list->tail = NULL;
+        }
     }
     else
     {
@@ -82,11 +86,6 @@ void cll_delete_at(cll_t *list, size_t index, void (*unload_fun)(void *))
     free(ptr);
 
     list->length--;
-
-    if (!list->length)
-    {
-        list->tail = NULL;
-    }
 }
 
 size_t cll_get_index(const cll_t *list, const void *item, int (*cmp_fun)(const void *, const void *))
@@ -95,17 +94,10 @@ size_t cll_get_index(const cll_t *list, const void *item, int (*cmp_fun)(const v
     assert(list->tail != NULL);
     assert(item != NULL);
 
-    cll_node_t *ptr = list->tail;
+    cll_node_t *ptr = list->tail->next;
 
     int find = 0;
     size_t index = 0;
-
-    if (!cmp_fun(item, ptr->item))
-    {
-        find = 1;
-        index = list->length - 1;
-    }
-    ptr = ptr->next;
     while (index < list->length && !find)
     {
         if (!cmp_fun(item, ptr->item))
@@ -314,7 +306,7 @@ cll_node_t *cll_get_node_at(const cll_t *list, size_t index, cll_node_t **prev)
 {
     assert(list != NULL);
     assert(list->tail != NULL);
-    assert(index <= list->length);
+    assert(index < list->length);
 
     cll_node_t *ptr = list->tail;
 

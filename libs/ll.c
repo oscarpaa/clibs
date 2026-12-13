@@ -263,7 +263,7 @@ ll_node_t *ll_get_node_at(const ll_t *list, size_t index, ll_node_t **prev)
 {
     assert(list != NULL);
     assert(list->head != NULL);
-    assert(index <= list->length);
+    assert(index < list->length);
 
     ll_node_t *ptr = list->head;
 

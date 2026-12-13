@@ -72,7 +72,14 @@ void cdll_delete_at(cdll_t *list, size_t index, void (*unload_fun)(void *))
         next = ptr->next;
         next->prev = tail;
         tail->next = next;
-        list->head = next;
+        if (list->length == 1)
+        {
+            list->head = NULL;
+        }
+        else
+        {
+            list->head = next;
+        }
     }
     else if (index == list->length - 1)
     {
@@ -212,6 +219,7 @@ void cdll_insert_at(cdll_t *list, const void *item, size_t index, void *(*load_f
         prev->next = new;
         new->prev = prev;
         new->next = ptr;
+        ptr->prev = new;
     }
     list->length++;
 }
@@ -275,6 +283,7 @@ void cdll_insert_array_at(cdll_t *list, size_t index, void *(*load_fun)(const vo
         prev->next = head;
         head->prev = prev;
         tail->next = ptr;
+        ptr->prev = tail;
     }
 
     list->length += count;
@@ -341,6 +350,7 @@ void cdll_insert_block_at(cdll_t *list, size_t index, void *(*load_fun)(const vo
         prev->next = head;
         head->prev = prev;
         tail->next = ptr;
+        ptr->prev = tail;
     }
 
     list->length += count;
@@ -351,7 +361,7 @@ cdll_node_t *cdll_get_node_at(const cdll_t *list, size_t index)
 {
     assert(list != NULL);
     assert(list->head != NULL);
-    assert(index <= list->length);
+    assert(index < list->length);
 
     cdll_node_t *phead = list->head;
     cdll_node_t *ptail = phead->prev;
@@ -417,11 +427,19 @@ void cdll_set_at(cdll_t *list, size_t index, const void *item, void (*unload_fun
         tail = ptr->prev;
         if (!index)
         {
-            next = ptr->next;
-            tail->next = new;
-            new->prev = tail;
-            new->next = next;
-            next->prev = new;
+            if (list->length == 1)
+            {
+                new->prev = new;
+                new->next = new;
+            }
+            else
+            {
+                next = ptr->next;
+                tail->next = new;
+                new->prev = tail;
+                new->next = next;
+                next->prev = new;
+            }
             list->head = new;
         }
         else if (index == list->length - 1)
@@ -431,6 +449,7 @@ void cdll_set_at(cdll_t *list, size_t index, const void *item, void (*unload_fun
             prev->next = new;
             new->prev = prev;
             new->next = list->head;
+            list->head->prev = new;
         }
         else
         {
