@@ -1,0 +1,11 @@
+# Static analysis (cppcheck) -> HTML report
+# Usage:
+#   ninja static -> write the report to build/static/html/index.html
+cppcheck_flags = --enable=all --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=staticFunction -I$inc
+
+rule cppcheck_html
+  command = rm -rf build/static && mkdir -p build/static && cppcheck $cppcheck_flags --xml --xml-version=2 --output-file=build/static/cppcheck.xml libs/ && cppcheck-htmlreport --file=build/static/cppcheck.xml --report-dir=build/static/html --title='clibs static analysis' --source-dir=.
+  description = STATIC ANALYSIS (build/static/html/index.html)
+
+build build/static/html/index.html: cppcheck_html FORCE
+build static: phony build/static/html/index.html

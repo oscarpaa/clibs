@@ -1,0 +1,35 @@
+# Coverage report (gcovr)
+# Usage:
+#   ninja coverage -> run the tests and write the HTML report to build/coverage/index.html
+covflags = -g -O0 --coverage
+
+rule compile_cov
+  command = mkdir -p build/cov && gcc $cflags $covflags -c -o $out $in -MMD -MF $out.d
+  depfile = $out.d
+
+rule link_cov
+  command = gcc $covflags -o $out $in
+
+# Run every test, then let gcovr build the annotated HTML report
+rule cov_html
+  command = mkdir -p build/coverage && for t in $libs; do ./build/cov/test_$$t > /dev/null 2>&1 || true; done; gcovr -r . -f 'libs/' --object-directory build/cov --html-details $out --html-title 'clibs coverage' --print-summary
+  description = HTML COVERAGE ($out)
+
+build build/cov/cdll.o: compile_cov libs/cdll.c
+build build/cov/cll.o: compile_cov libs/cll.c
+build build/cov/da.o: compile_cov libs/da.c
+build build/cov/ll.o: compile_cov libs/ll.c
+
+build build/cov/test_cdll.o: compile_cov tests/test_cdll.c
+build build/cov/test_cll.o: compile_cov tests/test_cll.c
+build build/cov/test_da.o: compile_cov tests/test_da.c
+build build/cov/test_ll.o: compile_cov tests/test_ll.c
+
+build build/cov/test_cdll: link_cov build/cov/test_cdll.o build/cov/cdll.o
+build build/cov/test_cll: link_cov build/cov/test_cll.o build/cov/cll.o
+build build/cov/test_da: link_cov build/cov/test_da.o build/cov/da.o
+build build/cov/test_ll: link_cov build/cov/test_ll.o build/cov/ll.o
+
+# Always re-run: the report must reflect the tests that just ran
+build build/coverage/index.html: cov_html build/cov/test_cdll build/cov/test_cll build/cov/test_da build/cov/test_ll FORCE
+build coverage: phony build/coverage/index.html

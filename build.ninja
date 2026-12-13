@@ -1,32 +1,18 @@
+# Shared configuration
 inc = libs/inc
 cflags = -Wall -I$inc
 
-rule compile
-  command = mkdir -p build/libs build/tests && gcc $cflags -c -o $out $in -MMD -MF $out.d
-  depfile = $out.d
+# Libraries under test. Used by the coverage test loop.
+libs = cdll cll da ll
 
-rule link
-  command = gcc -o $out $in
+# Phony target that is always dirty; use it to force a task to re-run
+build FORCE: phony
 
-# Compile libs
-build build/libs/cdll.o: compile libs/cdll.c
-build build/libs/cll.o: compile libs/cll.c
-build build/libs/da.o: compile libs/da.c
-build build/libs/ll.o: compile libs/ll.c
+# Build variants
+subninja ninja/normal.ninja
+subninja ninja/sanitizer.ninja
+subninja ninja/static.ninja
+subninja ninja/coverage.ninja
 
-# Compile tests
-build build/tests/test_cdll.o: compile tests/test_cdll.c
-build build/tests/test_cll.o: compile tests/test_cll.c
-build build/tests/test_da.o: compile tests/test_da.c
-build build/tests/test_ll.o: compile tests/test_ll.c
-
-# Link
-build build/test_cdll: link build/tests/test_cdll.o build/libs/cdll.o
-build build/test_cll: link build/tests/test_cll.o build/libs/cll.o
-build build/test_da: link build/tests/test_da.o build/libs/da.o
-build build/test_ll: link build/tests/test_ll.o build/libs/ll.o
-
-build test_cdll: phony build/test_cdll
-build test_cll: phony build/test_cll
-build test_da: phony build/test_da
-build test_ll: phony build/test_ll
+# Default target: normal test binaries
+default all

@@ -1,0 +1,39 @@
+# Sanitizer build (ASan + UBSan)
+# Usage:
+#   ninja san        -> build instrumented binaries in build/san/
+#   ninja check_san  -> run them; logs in build/san/logs/, fails on errors
+#
+# There is no HTML coverage for sanitizers: they report runtime errors on stderr.
+sanflags = -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+
+rule compile_san
+  command = mkdir -p build/san && gcc $cflags $sanflags -c -o $out $in -MMD -MF $out.d
+  depfile = $out.d
+
+rule link_san
+  command = gcc $sanflags -o $out $in
+
+build build/san/cdll.o: compile_san libs/cdll.c
+build build/san/cll.o: compile_san libs/cll.c
+build build/san/da.o: compile_san libs/da.c
+build build/san/ll.o: compile_san libs/ll.c
+
+build build/san/test_cdll.o: compile_san tests/test_cdll.c
+build build/san/test_cll.o: compile_san tests/test_cll.c
+build build/san/test_da.o: compile_san tests/test_da.c
+build build/san/test_ll.o: compile_san tests/test_ll.c
+
+build build/san/test_cdll: link_san build/san/test_cdll.o build/san/cdll.o
+build build/san/test_cll: link_san build/san/test_cll.o build/san/cll.o
+build build/san/test_da: link_san build/san/test_da.o build/san/da.o
+build build/san/test_ll: link_san build/san/test_ll.o build/san/ll.o
+
+build san: phony build/san/test_cdll build/san/test_cll build/san/test_da build/san/test_ll
+
+# Run every instrumented test, keep one log per test, fail if any reports an error.
+rule san_check
+  command = mkdir -p build/san/logs && rc=0; for t in $libs; do log=build/san/logs/test_$$t.log; if ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build/san/test_$$t > /dev/null 2> $$log; then echo "PASS $$t"; else echo "FAIL $$t -> $$log"; rc=1; fi; done; touch $out; exit $$rc
+  description = SANITIZER CHECK (logs in build/san/logs/)
+
+build build/san/check.stamp: san_check san FORCE
+build check_san: phony build/san/check.stamp
