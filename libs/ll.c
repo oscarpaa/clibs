@@ -4,13 +4,14 @@
 #include <string.h>
 #include <assert.h>
 #include "ll.h"
+#include "internal/xalloc.h"
 
-static ll_node_t *ll_create_node(const void *item, void (*load_fun)(const void *, void **))
+static ll_node_t *ll_create_node(const void *item, void *(*load_fun)(const void *))
 {
     assert(item != NULL);
 
-    ll_node_t *new = malloc(sizeof(ll_node_t));
-    load_fun(item, &new->item);
+    ll_node_t *new = xmalloc(sizeof(ll_node_t));
+    new->item = load_fun(item);
     new->next = NULL;
     return new;
 }
@@ -19,7 +20,7 @@ void ll_create(ll_t **list)
 {
     assert(*list == NULL);
 
-    *list = malloc(sizeof(ll_t));
+    *list = xmalloc(sizeof(ll_t));
     (**list).head = NULL;
     (**list).length = 0;
 }
@@ -41,7 +42,7 @@ void ll_clear(ll_t *list, void (*unload_fun)(void *))
     ll_node_t *ptr = list->head;
     ll_node_t *next;
 
-    while (ptr->next != NULL)
+    while (ptr != NULL)
     {
         next = ptr->next;
         unload_fun(ptr->item);
@@ -100,7 +101,7 @@ size_t ll_get_index(const ll_t *list, const void *item, int (*cmp_fun)(const voi
     return index;
 }
 
-void ll_append_front(ll_t *list, const void *item, void (*load_fun)(const void *, void **))
+void ll_append_front(ll_t *list, const void *item, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
 
@@ -115,7 +116,7 @@ void ll_append_front(ll_t *list, const void *item, void (*load_fun)(const void *
     list->length++;
 }
 
-void ll_append_back(ll_t *list, const void *item, void (*load_fun)(const void *, void **))
+void ll_append_back(ll_t *list, const void *item, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
 
@@ -136,7 +137,7 @@ void ll_append_back(ll_t *list, const void *item, void (*load_fun)(const void *,
     list->length++;
 }
 
-void ll_insert_at(ll_t *list, const void *item, size_t index, void (*load_fun)(const void *, void **))
+void ll_insert_at(ll_t *list, const void *item, size_t index, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -163,7 +164,7 @@ void ll_insert_at(ll_t *list, const void *item, size_t index, void (*load_fun)(c
     list->length++;
 }
 
-void ll_insert_array_at(ll_t *list, size_t index, void (*load_fun)(const void *, void **), size_t count, void *arr_items[])
+void ll_insert_array_at(ll_t *list, size_t index, void *(*load_fun)(const void *), size_t count, void *const arr_items[])
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -177,7 +178,7 @@ void ll_insert_array_at(ll_t *list, size_t index, void (*load_fun)(const void *,
     ll_node_t *tail;
     ll_node_t *head;
 
-    void *item = arr_items[0];
+    const void *item = arr_items[0];
     new = ll_create_node(item, load_fun);
     prev = new;
     head = new;
@@ -209,7 +210,7 @@ void ll_insert_array_at(ll_t *list, size_t index, void (*load_fun)(const void *,
     list->length += count;
 }
 
-void ll_insert_block_at(ll_t *list, size_t index, void (*load_fun)(const void *, void **), size_t count, ...)
+void ll_insert_block_at(ll_t *list, size_t index, void *(*load_fun)(const void *), size_t count, ...)
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -225,7 +226,7 @@ void ll_insert_block_at(ll_t *list, size_t index, void (*load_fun)(const void *,
     ll_node_t *tail;
     ll_node_t *head;
 
-    void *item = va_arg(ap, void *);
+    const void *item = va_arg(ap, void *);
     new = ll_create_node(item, load_fun);
     prev = new;
     head = new;
@@ -283,11 +284,11 @@ void *ll_get_at(const ll_t *list, size_t index)
     assert(list->head != NULL);
     assert(index < list->length);
 
-    ll_node_t *ptr = ll_get_node_at(list, index, NULL);
+    const ll_node_t *ptr = ll_get_node_at(list, index, NULL);
     return ptr->item;
 }
 
-void ll_set_at(ll_t *list, size_t index, const void *item, void (*unload_fun)(void *), void (*load_fun)(const void *, void **))
+void ll_set_at(ll_t *list, size_t index, const void *item, void (*unload_fun)(void *), void *(*load_fun)(const void *))
 {
     assert(list != NULL);
     assert(index <= list->length);

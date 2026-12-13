@@ -4,13 +4,14 @@
 #include <string.h>
 #include <assert.h>
 #include "cdll.h"
+#include "internal/xalloc.h"
 
-static cdll_node_t *cdll_create_node(const void *item, void (*load_fun)(const void *, void **))
+static cdll_node_t *cdll_create_node(const void *item, void *(*load_fun)(const void *))
 {
     assert(item != NULL);
 
-    cdll_node_t *new = malloc(sizeof(cdll_node_t));
-    load_fun(item, &new->item);
+    cdll_node_t *new = xmalloc(sizeof(cdll_node_t));
+    new->item = load_fun(item);
     new->prev = NULL;
     new->next = NULL;
     return new;
@@ -20,7 +21,7 @@ void cdll_create(cdll_t **list)
 {
     assert(*list == NULL);
 
-    *list = malloc(sizeof(cdll_t));
+    *list = xmalloc(sizeof(cdll_t));
     (**list).head = NULL;
     (**list).length = 0;
 }
@@ -120,7 +121,7 @@ size_t cdll_get_index(const cdll_t *list, const void *item, int (*cmp_fun)(const
     return index;
 }
 
-void cdll_append_front(cdll_t *list, const void *item, void (*load_fun)(const void *, void **))
+void cdll_append_front(cdll_t *list, const void *item, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
 
@@ -145,7 +146,7 @@ void cdll_append_front(cdll_t *list, const void *item, void (*load_fun)(const vo
     list->length++;
 }
 
-void cdll_append_back(cdll_t *list, const void *item, void (*load_fun)(const void *, void **))
+void cdll_append_back(cdll_t *list, const void *item, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
 
@@ -170,7 +171,7 @@ void cdll_append_back(cdll_t *list, const void *item, void (*load_fun)(const voi
     list->length++;
 }
 
-void cdll_insert_at(cdll_t *list, const void *item, size_t index, void (*load_fun)(const void *, void **))
+void cdll_insert_at(cdll_t *list, const void *item, size_t index, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -215,7 +216,7 @@ void cdll_insert_at(cdll_t *list, const void *item, size_t index, void (*load_fu
     list->length++;
 }
 
-void cdll_insert_array_at(cdll_t *list, size_t index, void (*load_fun)(const void *, void **), size_t count, void *arr_items[])
+void cdll_insert_array_at(cdll_t *list, size_t index, void *(*load_fun)(const void *), size_t count, void *const arr_items[])
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -230,7 +231,7 @@ void cdll_insert_array_at(cdll_t *list, size_t index, void (*load_fun)(const voi
     cdll_node_t *tail;
     cdll_node_t *head;
 
-    void *item = arr_items[0];
+    const void *item = arr_items[0];
     new = cdll_create_node(item, load_fun);
     prev = new;
     head = new;
@@ -279,7 +280,7 @@ void cdll_insert_array_at(cdll_t *list, size_t index, void (*load_fun)(const voi
     list->length += count;
 }
 
-void cdll_insert_block_at(cdll_t *list, size_t index, void (*load_fun)(const void *, void **), size_t count, ...)
+void cdll_insert_block_at(cdll_t *list, size_t index, void *(*load_fun)(const void *), size_t count, ...)
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -296,7 +297,7 @@ void cdll_insert_block_at(cdll_t *list, size_t index, void (*load_fun)(const voi
     cdll_node_t *tail;
     cdll_node_t *head;
 
-    void *item = va_arg(ap, void *);
+    const void *item = va_arg(ap, void *);
     new = cdll_create_node(item, load_fun);
     prev = new;
     head = new;
@@ -380,11 +381,11 @@ void *cdll_get_at(const cdll_t *list, size_t index)
     assert(list->head != NULL);
     assert(index < list->length);
 
-    cdll_node_t *ptr = cdll_get_node_at(list, index);
+    const cdll_node_t *ptr = cdll_get_node_at(list, index);
     return ptr->item;
 }
 
-void cdll_set_at(cdll_t *list, size_t index, const void *item, void (*unload_fun)(void *), void (*load_fun)(const void *, void **))
+void cdll_set_at(cdll_t *list, size_t index, const void *item, void (*unload_fun)(void *), void *(*load_fun)(const void *))
 {
     assert(list != NULL);
     assert(index <= list->length);

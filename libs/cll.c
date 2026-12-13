@@ -4,13 +4,14 @@
 #include <string.h>
 #include <assert.h>
 #include "cll.h"
+#include "internal/xalloc.h"
 
-static cll_node_t *cll_create_node(const void *item, void (*load_fun)(const void *, void **))
+static cll_node_t *cll_create_node(const void *item, void *(*load_fun)(const void *))
 {
     assert(item != NULL);
 
-    cll_node_t *new = malloc(sizeof(cll_node_t));
-    load_fun(item, &new->item);
+    cll_node_t *new = xmalloc(sizeof(cll_node_t));
+    new->item = load_fun(item);
     new->next = NULL;
     return new;
 }
@@ -19,7 +20,7 @@ void cll_create(cll_t **list)
 {
     assert(*list == NULL);
 
-    *list = malloc(sizeof(cll_t));
+    *list = xmalloc(sizeof(cll_t));
     (**list).tail = NULL;
     (**list).length = 0;
 }
@@ -62,8 +63,6 @@ void cll_delete_at(cll_t *list, size_t index, void (*unload_fun)(void *))
     cll_node_t *head = ptr->next;
     cll_node_t *prev;
 
-    size_t i = index;
-
     if (!index)
     {
         ptr->next = head->next;
@@ -71,6 +70,7 @@ void cll_delete_at(cll_t *list, size_t index, void (*unload_fun)(void *))
     }
     else
     {
+        size_t i = index;
         ptr = cll_get_node_at(list, index, &prev);
         prev->next = ptr->next;
         if (i == list->length - 1)
@@ -82,6 +82,11 @@ void cll_delete_at(cll_t *list, size_t index, void (*unload_fun)(void *))
     free(ptr);
 
     list->length--;
+
+    if (!list->length)
+    {
+        list->tail = NULL;
+    }
 }
 
 size_t cll_get_index(const cll_t *list, const void *item, int (*cmp_fun)(const void *, const void *))
@@ -116,7 +121,7 @@ size_t cll_get_index(const cll_t *list, const void *item, int (*cmp_fun)(const v
     return index;
 }
 
-void cll_append_front(cll_t *list, const void *item, void (*load_fun)(const void *, void **))
+void cll_append_front(cll_t *list, const void *item, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
 
@@ -138,7 +143,7 @@ void cll_append_front(cll_t *list, const void *item, void (*load_fun)(const void
     list->length++;
 }
 
-void cll_append_back(cll_t *list, const void *item, void (*load_fun)(const void *, void **))
+void cll_append_back(cll_t *list, const void *item, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
 
@@ -159,7 +164,7 @@ void cll_append_back(cll_t *list, const void *item, void (*load_fun)(const void 
     list->length++;
 }
 
-void cll_insert_at(cll_t *list, const void *item, size_t index, void (*load_fun)(const void *, void **))
+void cll_insert_at(cll_t *list, const void *item, size_t index, void *(*load_fun)(const void *))
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -196,7 +201,7 @@ void cll_insert_at(cll_t *list, const void *item, size_t index, void (*load_fun)
     list->length++;
 }
 
-void cll_insert_array_at(cll_t *list, size_t index, void (*load_fun)(const void *, void **), size_t count, void *arr_items[])
+void cll_insert_array_at(cll_t *list, size_t index, void *(*load_fun)(const void *), size_t count, void *const arr_items[])
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -210,7 +215,7 @@ void cll_insert_array_at(cll_t *list, size_t index, void (*load_fun)(const void 
     cll_node_t *tail;
     cll_node_t *head;
 
-    void *item = arr_items[0];
+    const void *item = arr_items[0];
     new = cll_create_node(item, load_fun);
     prev = new;
     head = new;
@@ -249,7 +254,7 @@ void cll_insert_array_at(cll_t *list, size_t index, void (*load_fun)(const void 
     list->length += count;
 }
 
-void cll_insert_block_at(cll_t *list, size_t index, void (*load_fun)(const void *, void **), size_t count, ...)
+void cll_insert_block_at(cll_t *list, size_t index, void *(*load_fun)(const void *), size_t count, ...)
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -265,7 +270,7 @@ void cll_insert_block_at(cll_t *list, size_t index, void (*load_fun)(const void 
     cll_node_t *tail;
     cll_node_t *head;
 
-    void *item = va_arg(ap, void *);
+    const void *item = va_arg(ap, void *);
     new = cll_create_node(item, load_fun);
     prev = new;
     head = new;
@@ -318,6 +323,10 @@ cll_node_t *cll_get_node_at(const cll_t *list, size_t index, cll_node_t **prev)
         return ptr;
     }
 
+    if (prev != NULL) 
+    {
+        *prev = ptr;
+    }
     ptr = ptr->next;
     while (index--)
     {
@@ -336,11 +345,11 @@ void *cll_get_at(const cll_t *list, size_t index)
     assert(list->tail != NULL);
     assert(index < list->length);
 
-    cll_node_t *ptr = cll_get_node_at(list, index, NULL);
+    const cll_node_t *ptr = cll_get_node_at(list, index, NULL);
     return ptr->item;
 }
 
-void cll_set_at(cll_t *list, size_t index, const void *item, void (*unload_fun)(void *), void (*load_fun)(const void *, void **))
+void cll_set_at(cll_t *list, size_t index, const void *item, void (*unload_fun)(void *), void *(*load_fun)(const void *))
 {
     assert(list != NULL);
     assert(index <= list->length);
@@ -372,16 +381,20 @@ void cll_set_at(cll_t *list, size_t index, const void *item, void (*unload_fun)(
             ptr->next = new;
             new->next = head->next;
             ptr = head;
+            if (head == list->tail)
+            {
+                list->tail = new;
+            }
         }
         else
         {
+            ptr = cll_get_node_at(list, index, &prev);
+            prev->next = new;
+            new->next = ptr->next;
             if (index == list->length - 1)
             {
                 list->tail = new;
             }
-            ptr = cll_get_node_at(list, index, &prev);
-            prev->next = new;
-            new->next = ptr->next;
         }
         unload_fun(ptr->item);
         free(ptr);

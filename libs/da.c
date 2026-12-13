@@ -4,6 +4,7 @@
 #include <string.h>
 #include <assert.h>
 #include "da.h"
+#include "internal/xalloc.h"
 
 static void da_reserve(da_t *arr, size_t expected)
 {
@@ -16,7 +17,7 @@ static void da_reserve(da_t *arr, size_t expected)
         {
             arr->capacity *= 2;
         }
-        arr->items = realloc(arr->items, arr->capacity * sizeof(void *));
+        arr->items = xrealloc(arr->items, arr->capacity * sizeof(void *));
     }
 }
 
@@ -25,8 +26,8 @@ void da_create(da_t **arr, size_t init_cap)
     assert(*arr == NULL);
     assert(init_cap);
 
-    *arr = malloc(sizeof(da_t));
-    (**arr).items = malloc(init_cap * sizeof(void *));
+    *arr = xmalloc(sizeof(da_t));
+    (**arr).items = xmalloc(init_cap * sizeof(void *));
     (**arr).length = 0;
     (**arr).capacity = init_cap;
 }
@@ -90,18 +91,18 @@ size_t da_get_index(const da_t *arr, const void *item, int (*cmp_fun)(const void
     return index;
 }
 
-void da_append(da_t *arr, const void *item, void (*load_fun)(const void *, void **))
+void da_append(da_t *arr, const void *item, void *(*load_fun)(const void *))
 {
     assert(arr != NULL);
     assert(item != NULL);
 
     da_reserve(arr, arr->length + 1);
 
-    load_fun(item, &arr->items[arr->length]);
+    arr->items[arr->length] = load_fun(item);
     arr->length++;
 }
 
-void da_append_array(da_t *arr, void (*load_fun)(const void *, void **), size_t count, void *arr_items[])
+void da_append_array(da_t *arr, void *(*load_fun)(const void *), size_t count, void *const arr_items[])
 {
     assert(arr != NULL);
     assert(arr_items != NULL);
@@ -111,12 +112,12 @@ void da_append_array(da_t *arr, void (*load_fun)(const void *, void **), size_t 
 
     for (size_t i = 0; i < count; i++)
     {
-        load_fun(arr_items[i], &arr->items[i + arr->length]);
+        arr->items[i + arr->length] = load_fun(arr_items[i]);
     }
     arr->length += count;
 }
 
-void da_append_block(da_t *arr, void (*load_fun)(const void *, void **), size_t count, ...)
+void da_append_block(da_t *arr, void *(*load_fun)(const void *), size_t count, ...)
 {
     assert(arr != NULL);
     assert(count);
@@ -126,18 +127,17 @@ void da_append_block(da_t *arr, void (*load_fun)(const void *, void **), size_t 
 
     da_reserve(arr, arr->length + count + 1);
 
-    void *item;
     for (size_t i = 0; i < count; i++)
     {
-        item = va_arg(ap, void *);
-        load_fun(item, &arr->items[i + arr->length]);
+        void *item = va_arg(ap, void *);
+        arr->items[i + arr->length] = load_fun(item);
     }
     arr->length += count;
 
     va_end(ap);
 }
 
-void da_insert_at(da_t *arr, const void *item, size_t index, void (*load_fun)(const void *, void **))
+void da_insert_at(da_t *arr, const void *item, size_t index, void *(*load_fun)(const void *))
 {
     assert(arr != NULL);
     assert(item != NULL);
@@ -150,11 +150,11 @@ void da_insert_at(da_t *arr, const void *item, size_t index, void (*load_fun)(co
         arr->items[i] = arr->items[i - 1];
     }
 
-    load_fun(item, &arr->items[index]);
+    arr->items[index] = load_fun(item);
     arr->length++;
 }
 
-void da_insert_array_at(da_t *arr, size_t index, void (*load_fun)(const void *, void **), size_t count, void *arr_items[])
+void da_insert_array_at(da_t *arr, size_t index, void *(*load_fun)(const void *), size_t count, void *const arr_items[])
 {
     assert(arr != NULL);
     assert(index <= arr->length);
@@ -170,12 +170,12 @@ void da_insert_array_at(da_t *arr, size_t index, void (*load_fun)(const void *, 
 
     for (size_t i = 0; i < count; i++)
     {
-        load_fun(arr_items[i], &arr->items[i + index]);
+        arr->items[i + index] = load_fun(arr_items[i]);
     }
     arr->length += count;
 }
 
-void da_insert_block_at(da_t *arr, size_t index, void (*load_fun)(const void *, void **), size_t count, ...)
+void da_insert_block_at(da_t *arr, size_t index, void *(*load_fun)(const void *), size_t count, ...)
 {
     assert(arr != NULL);
     assert(index <= arr->length);
@@ -183,8 +183,6 @@ void da_insert_block_at(da_t *arr, size_t index, void (*load_fun)(const void *, 
 
     va_list ap;
     va_start(ap, count);
-
-    void *item;
 
     da_reserve(arr, arr->length + count + 1);
 
@@ -195,8 +193,8 @@ void da_insert_block_at(da_t *arr, size_t index, void (*load_fun)(const void *, 
 
     for (size_t i = 0; i < count; i++)
     {
-        item = va_arg(ap, void *);
-        load_fun(item, &arr->items[i + index]);
+        void *item = va_arg(ap, void *);
+        arr->items[i + index] = load_fun(item);
     }
     arr->length += count;
 
@@ -211,7 +209,7 @@ void *da_get_at(const da_t *arr, size_t index)
     return arr->items[index];
 }
 
-void da_set_at(da_t *arr, size_t index, const void *item, void (*unload_fun)(void *), void (*load_fun)(const void *, void **))
+void da_set_at(da_t *arr, size_t index, const void *item, void (*unload_fun)(void *), void *(*load_fun)(const void *))
 {
     assert(arr != NULL);
     assert(index <= arr->length);
@@ -224,7 +222,7 @@ void da_set_at(da_t *arr, size_t index, const void *item, void (*unload_fun)(voi
     else
     {
         unload_fun(arr->items[index]);
-        load_fun(item, &arr->items[index]);
+        arr->items[index] = load_fun(item);
     }
 }
 
@@ -241,7 +239,7 @@ void da_resize(da_t *arr, size_t new_size, void (*unload_fun)(void *))
         }
     }
 
-    arr->items = realloc(arr->items, new_size * sizeof(void *));
+    arr->items = xrealloc(arr->items, new_size * sizeof(void *));
     arr->capacity = new_size;
     arr->length = arr->length < arr->capacity ? arr->length : arr->capacity;
 }
